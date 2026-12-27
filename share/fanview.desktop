@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Fanview
+Comment=Watch and set the fans of your computers
+Comment[da]=Se og indstil dine computeres blæsere
+Keywords=fan;temperature;cooling;noise;
+Exec=fanview
+Icon=fanview
+Terminal=false
+Categories=System;Monitor;
+StartupWMClass=fanview
