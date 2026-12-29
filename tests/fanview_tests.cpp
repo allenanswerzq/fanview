@@ -501,6 +501,24 @@ private slots:
         QCOMPARE(computer.parts()[0], fan);
     }
 
+    void cardFansSkipSpeedsTheyCannotHave() {
+        QJsonObject state = FakeDaemon::state(0, 100)["fans"][0].toObject();
+        state["lowest"] = 30;
+        Part fan("fan", state);
+        const auto move = [&](double low, double high) {
+            Part::Numbers numbers = fan.numbers();
+            numbers.range = {low, high};
+            fan.setNumbers(numbers);
+        };
+        move(1, 100);
+        QCOMPARE(fan.low(), 30);
+        move(29, 100);
+        QCOMPARE(fan.low(), 0);
+        move(0, 10);
+        QCOMPARE(fan.low(), 0);
+        QCOMPARE(fan.high(), 31);
+    }
+
     void computerTalksThroughACommand() {
         // What SSH does, with a program that answers like the other end.
         const QByteArray state = QJsonDocument(QJsonObject{{"state", FakeDaemon::state()}}).toJson(QJsonDocument::Compact);

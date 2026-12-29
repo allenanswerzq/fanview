@@ -50,6 +50,9 @@ class Part : public QObject {
     Q_PROPERTY(double from READ from CONSTANT)
     Q_PROPERTY(double to READ to CONSTANT)
     Q_PROPERTY(double step READ step CONSTANT)
+    // The lowest speed a graphics card's fans can be set to. At 0 the card runs
+    // them itself, and nothing goes in between. 0 for other fans.
+    Q_PROPERTY(double lowest READ lowest NOTIFY numbersChanged)
 
 public:
     struct Range {
@@ -100,6 +103,7 @@ public:
     double from() const { return m_limits.low; }
     double to() const { return m_limits.high; }
     double step() const { return m_unit == "rpm" ? 50 : 1; }
+    double lowest() const { return m_lowest; }
 
     const Numbers &numbers() const { return m_now; }
     const Numbers &defaultNumbers() const { return m_default; }
@@ -137,6 +141,7 @@ private:
     Numbers m_now;
     Numbers m_default;
     Range m_limits;
+    double m_lowest = 0;
     QList<Sample> m_samples;
     int m_minutes = 1;
 };

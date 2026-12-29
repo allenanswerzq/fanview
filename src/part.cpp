@@ -70,6 +70,7 @@ bool Part::is(const QString &kind, const QJsonObject &state) const {
 
 void Part::read(const QJsonObject &state, bool takeNumbers) {
     m_percent = state["percent"].toDouble();
+    const double lowest = state["lowest"].toDouble();
     Numbers numbers;
     Numbers defaults;
     if (isFan()) {
@@ -98,9 +99,10 @@ void Part::read(const QJsonObject &state, bool takeNumbers) {
 
     if (!takeNumbers)
         numbers = m_now;
-    if (!(numbers == m_now) || !(defaults == m_default)) {
+    if (!(numbers == m_now) || !(defaults == m_default) || lowest != m_lowest) {
         m_now = numbers;
         m_default = defaults;
+        m_lowest = lowest;
         emit numbersChanged();
     }
     emit changed();
@@ -109,7 +111,10 @@ void Part::read(const QJsonObject &state, bool takeNumbers) {
 void Part::setNumbers(Numbers numbers) {
     Range &range = numbers.range;
     range.low = std::clamp(range.low, m_limits.low, m_limits.high - step());
-    range.high = std::clamp(range.high, m_limits.low + step(), m_limits.high);
+    range.high = std::clamp(range.high, std::max(m_limits.low, m_lowest) + step(), m_limits.high);
+    // A step into the gap below the lowest speed goes across it.
+    if (range.low != m_now.range.low && range.low > m_limits.low && range.low < m_lowest)
+        range.low = range.low > m_now.range.low ? m_lowest : m_limits.low;
     // The end that moved gives way to the other one.
     if (range.low > range.high - step()) {
         if (range.low != m_now.range.low)

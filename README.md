@@ -8,7 +8,7 @@ Fanview shows how fast the fans of your computers turn and why, and sets when th
 
 Open Fanview from the app launcher (Super + Space). The list has the fans and the temperatures they follow. Pick one to see what it does now and to change it:
 
-- A fan has an idle speed and a top speed. Drag either end of the slider.
+- A fan has an idle speed and a top speed. Drag either end of the slider. The fans of an NVIDIA graphics card also have an automatic idle speed, at the left end, where the card runs them itself and can stop them while it's cool. The lowest speed that can be set is usually 30%.
 - A temperature has a curve, which says how fast its fans turn at each temperature. The line across it is where the temperature is now. Drag the yellow point to where the fans start to speed up, the red one to where they reach full speed, and the one between them to bend the curve: the lower it is, the longer the fans stay quiet.
 
 Below the curve are two more settings. "Average over" is how many seconds of heat count, so a longer time lets short bursts pass. "Slow down after" is how far the temperature must fall before the fans slow down again.
@@ -41,6 +41,8 @@ group = "wheel"
 ```
 
 Members of that group can then see and change the fans without a password.
+
+An NVIDIA graphics card shows up once t2fanrd 0.7 or later has it [in its config file](https://github.com/allenanswerzq/T2FanRD#nvidia-graphics-cards).
 
 Fanview reaches another computer with `ssh` and runs `t2fanrd ctl` there, so that computer has to let you in with a key and have `t2fanrd` on its path. It lists the computers `tailscale status` shows online and leaves out those that don't answer.
 

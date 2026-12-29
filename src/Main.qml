@@ -53,6 +53,11 @@ ApplicationWindow {
         return qsTr("%1 °C").arg(exact(value))
     }
 
+    // The low end of a part's range. At 0 a graphics card runs its fans itself.
+    function lowInUnit(part, value) {
+        return part.lowest > 0 && value === 0 ? qsTr("Automatic") : inUnit(part, value)
+    }
+
     function reading(part) {
         if (isNaN(part.value))
             return "–"
@@ -87,7 +92,9 @@ ApplicationWindow {
                 return qsTr("Full speed")
             if (part.ledBy !== "")
                 return qsTr("Sped up by %1").arg(titleOf(part.ledBy))
-            return part.percent >= 1 ? qsTr("Slowing down") : qsTr("Idle speed")
+            if (part.percent >= 1)
+                return qsTr("Slowing down")
+            return part.lowest > 0 && part.low === 0 ? qsTr("Automatic") : qsTr("Idle speed")
         }
         if (part.failed)
             return qsTr("No reading, so its fans are at full speed")
@@ -409,7 +416,7 @@ ApplicationWindow {
                 Layout.maximumWidth: implicitWidth
                 dot: win.lowColor
                 label: detail.fan ? qsTr("Idle speed") : qsTr("Speed up at")
-                value: win.inUnit(detail.part, detail.part.low)
+                value: win.lowInUnit(detail.part, detail.part.low)
             }
             Item { Layout.fillWidth: true }
             End {
@@ -439,7 +446,11 @@ ApplicationWindow {
                 target: detail.part
                 function onNumbersChanged() { if (!slider.first.pressed && !slider.second.pressed) slider.follow() }
             }
-            first.onMoved: win.computer.setRange(detail.part, stepped(first.value), detail.part.high)
+            // The nearest speed it can have, when the low ones are left out.
+            function possible(value) {
+                return value < detail.part.lowest / 2 ? detail.part.from : Math.max(value, detail.part.lowest)
+            }
+            first.onMoved: win.computer.setRange(detail.part, possible(stepped(first.value)), detail.part.high)
             second.onMoved: win.computer.setRange(detail.part, detail.part.low, stepped(second.value))
             first.onPressedChanged: if (!first.pressed) follow()
             second.onPressedChanged: if (!second.pressed) follow()
@@ -490,7 +501,7 @@ ApplicationWindow {
             // Keeps its place, so that the graph doesn't jump.
             opacity: detail.part.moved ? 1 : 0
             enabled: detail.part.moved
-            text: detail.fan ? qsTr("Put back to %1 – %2").arg(win.inUnit(detail.part, detail.part.defaultLow))
+            text: detail.fan ? qsTr("Put back to %1 – %2").arg(win.lowInUnit(detail.part, detail.part.defaultLow))
                                                           .arg(win.inUnit(detail.part, detail.part.defaultHigh))
                              : qsTr("Put the curve back")
             Material.roundedScale: theme.radius
