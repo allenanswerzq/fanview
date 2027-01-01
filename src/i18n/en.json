@@ -34,6 +34,7 @@
   "No answer from %1. Trying again…": "No answer from %1. Trying again…",
   "No reading, so its fans are at full speed": "No reading, so its fans are at full speed",
   "Not turning": "Not turning",
+  "Nothing much right now": "Nothing much right now",
   "Now": "Now",
   "Pick a fan or a temperature": "Pick a fan or a temperature",
   "Power stage (VRM)": "Power stage (VRM)",
@@ -54,5 +55,7 @@
   "Temperatures": "Temperatures",
   "This user may not control the fans of %1.": "This user may not control the fans of %1.",
   "Top speed": "Top speed",
-  "Turn full speed on or off": "Turn full speed on or off"
+  "Turn full speed on or off": "Turn full speed on or off",
+  "Using the CPU": "Using the CPU",
+  "Using the CPU: %1": "Using the CPU: %1"
 }

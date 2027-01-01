@@ -117,6 +117,9 @@ ApplicationWindow {
         return part.kind === "fan" && !/^fan\d+$/.test(part.name) ? qsTr("%1 fan").arg(title) : title
     }
 
+    // The programs worth a name: what rounds to nothing is left out.
+    readonly property var programs: computer.programs.filter(program => program.percent >= 0.5)
+
     function moveLow(steps) {
         if (part)
             computer.setRange(part, part.low + steps * part.step, part.high)
@@ -282,6 +285,91 @@ ApplicationWindow {
         }
     }
 
+    // What keeps the processor busy, which is mostly what heats the computer up.
+    component Programs: ColumnLayout {
+        id: busy
+        property int rows: 4
+        spacing: 1
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.bottomMargin: 4
+            spacing: 12
+            Label {
+                Layout.fillWidth: true
+                text: qsTr("Using the CPU")
+                color: theme.accent
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+                horizontalAlignment: Text.AlignLeft
+            }
+            Label {
+                objectName: "cpu"
+                Layout.rightMargin: 8
+                text: qsTr("%1%").arg(win.number(win.computer.cpu))
+                font.weight: Font.DemiBold
+            }
+        }
+        Repeater {
+            // Always the same rows, so that they stay while the programs change.
+            model: busy.rows
+            delegate: Item {
+                id: program
+                required property int index
+                readonly property var use: win.programs[index] || null
+                objectName: "program" + (index + 1)
+                Layout.fillWidth: true
+                implicitHeight: 21
+
+                Rectangle {
+                    anchors.left: parent.left
+                    height: parent.height
+                    visible: program.use !== null
+                    width: program.use ? parent.width * Math.min(1, program.use.percent / 100) : 0
+                    radius: Math.min(theme.radius, width / 2)
+                    color: Qt.alpha(theme.accent, 0.25)
+                    Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+                }
+                Row {
+                    anchors.left: parent.left
+                    anchors.leftMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+                    visible: program.use !== null
+                    Label {
+                        objectName: "name"
+                        width: Math.min(Math.ceil(implicitWidth), program.width - share.width - count.width - 34)
+                        text: program.use ? program.use.name : ""
+                        elide: Text.ElideRight
+                    }
+                    Label {
+                        id: count
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: program.use && program.use.processes > 1 ? "×" + win.number(program.use.processes) : ""
+                        color: win.muted
+                        font.pixelSize: 12
+                    }
+                }
+                Label {
+                    id: share
+                    anchors.right: parent.right
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: program.use ? qsTr("%1%").arg(win.number(program.use.percent)) : ""
+                }
+                Label {
+                    anchors.fill: parent
+                    visible: program.index === 0 && program.use === null
+                    text: qsTr("Nothing much right now")
+                    color: win.muted
+                    elide: Text.ElideRight
+                    horizontalAlignment: Text.AlignLeft
+                    verticalAlignment: Text.AlignVCenter
+                }
+            }
+        }
+    }
+
     // The selected part: what it does now, its last minutes, and its range or
     // its curve. A new one is made for each part, so nothing of the last one
     // stays.
@@ -293,37 +381,74 @@ ApplicationWindow {
         // Room for the last minutes beside the curve, and for three numbers in a row.
         readonly property bool wide: win.width >= 860
         readonly property bool flat: win.height < 560
+        // An older daemon doesn't say what the processor does.
+        readonly property bool measured: !isNaN(win.computer.cpu)
         spacing: 0
 
-        Label {
+        RowLayout {
             Layout.fillWidth: true
-            text: win.fullTitleOf(detail.part)
-            color: theme.accent
-            font.weight: Font.DemiBold
-            elide: Text.ElideRight
+            spacing: 28
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.alignment: Qt.AlignTop
+                spacing: 0
+
+                Label {
+                    Layout.fillWidth: true
+                    text: win.fullTitleOf(detail.part)
+                    color: theme.accent
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                }
+                Label {
+                    objectName: "reading"
+                    Layout.fillWidth: true
+                    text: win.reading(detail.part)
+                    font.pixelSize: detail.flat ? 30 : 44
+                    font.weight: Font.Light
+                    color: detail.part.failed ? win.warning : theme.foreground
+                }
+                Label {
+                    Layout.fillWidth: true
+                    text: win.doing(detail.part)
+                    color: detail.part.failed ? win.warning : theme.foreground
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                }
+                Label {
+                    readonly property string names: win.linked(detail.part)
+                    Layout.fillWidth: true
+                    Layout.topMargin: 2
+                    visible: names !== "" && !detail.flat
+                    text: detail.fan ? qsTr("Follows %1").arg(names) : qsTr("Cooled by %1").arg(names)
+                    color: win.muted
+                    elide: Text.ElideRight
+                }
+            }
+            Programs {
+                objectName: "programs"
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.alignment: Qt.AlignTop
+                visible: detail.wide && detail.measured
+                rows: detail.flat ? 2 : 4
+            }
+        }
+        // A narrow window has them below, as many as its height has room for.
+        Programs {
+            Layout.fillWidth: true
+            Layout.topMargin: 14
+            visible: !detail.wide && !detail.flat && detail.measured
+            rows: win.height >= 700 ? 4 : 2
         }
         Label {
-            objectName: "reading"
             Layout.fillWidth: true
-            text: win.reading(detail.part)
-            font.pixelSize: detail.flat ? 30 : 44
-            font.weight: Font.Light
-            color: detail.part.failed ? win.warning : theme.foreground
-        }
-        Label {
-            Layout.fillWidth: true
-            text: win.doing(detail.part)
-            color: detail.part.failed ? win.warning : theme.foreground
-            wrapMode: Text.Wrap
-            maximumLineCount: 2
-            elide: Text.ElideRight
-        }
-        Label {
-            readonly property string names: win.linked(detail.part)
-            Layout.fillWidth: true
-            Layout.topMargin: 2
-            visible: names !== "" && !detail.flat
-            text: detail.fan ? qsTr("Follows %1").arg(names) : qsTr("Cooled by %1").arg(names)
+            visible: !detail.wide && detail.flat && detail.measured && win.programs.length > 0
+            text: qsTr("Using the CPU: %1").arg(win.programs.slice(0, 3).map(program =>
+                program.name + " " + qsTr("%1%").arg(win.number(program.percent))).join(", "))
             color: win.muted
             elide: Text.ElideRight
         }

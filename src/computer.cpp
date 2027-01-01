@@ -167,6 +167,8 @@ void Computer::readState(const QJsonObject &state) {
         emit partsChanged();
     }
 
+    m_cpu = state["cpu"]["percent"].toDouble(std::numeric_limits<double>::quiet_NaN());
+    m_programs = state["cpu"]["programs"].toArray().toVariantList();
     m_config = state["config"].toString();
     if (!m_asked.contains(nullptr))
         m_fullSpeed = state["full_speed"].toBool();

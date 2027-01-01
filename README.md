@@ -15,6 +15,8 @@ Below the curve are two more settings. "Average over" is how many seconds of hea
 
 A change works at once and is saved in t2fanrd's config file on that computer, `~/.config/t2fanrd/config.toml`, whose comments stay. You can also edit that file by hand, and Fanview follows. Putting a range or a curve back brings what the file said when t2fanrd started or when you last edited it by hand. The full speed switch holds every fan at its top speed until you turn it off or t2fanrd restarts.
 
+"Using the CPU" names the programs that keep the processor busy right now, which is mostly what makes the fans speed up. The number beside it is how much of the whole processor is in use, and each program has its share of that whole, all its processes together.
+
 With more than one computer, their names are at the top.
 
 | Key | Does |
@@ -41,6 +43,8 @@ group = "wheel"
 ```
 
 Members of that group can then see and change the fans without a password.
+
+The programs that use the CPU show up with t2fanrd 0.8 or later.
 
 An NVIDIA graphics card shows up once t2fanrd 0.7 or later has it [in its config file](https://github.com/allenanswerzq/T2FanRD#nvidia-graphics-cards).
 

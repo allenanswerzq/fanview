@@ -34,6 +34,7 @@
   "No answer from %1. Trying again…": "Intet svar fra %1. Prøver igen…",
   "No reading, so its fans are at full speed": "Ingen måling, så dens blæsere er på fuld fart",
   "Not turning": "Drejer ikke",
+  "Nothing much right now": "Ikke ret meget lige nu",
   "Now": "Nu",
   "Pick a fan or a temperature": "Vælg en blæser eller en temperatur",
   "Power stage (VRM)": "Strømtrin (VRM)",
@@ -54,5 +55,7 @@
   "Temperatures": "Temperaturer",
   "This user may not control the fans of %1.": "Denne bruger må ikke styre blæserne på %1.",
   "Top speed": "Topfart",
-  "Turn full speed on or off": "Slå fuld fart til eller fra"
+  "Turn full speed on or off": "Slå fuld fart til eller fra",
+  "Using the CPU": "Bruger CPU'en",
+  "Using the CPU: %1": "Bruger CPU'en: %1"
 }

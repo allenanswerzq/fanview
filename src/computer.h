@@ -8,6 +8,9 @@
 #include <QObject>
 #include <QQueue>
 #include <QTimer>
+#include <QVariantList>
+
+#include <limits>
 
 #include "part.h"
 
@@ -27,6 +30,12 @@ class Computer : public QObject {
     Q_PROPERTY(bool fullSpeed READ fullSpeed WRITE setFullSpeed NOTIFY changed)
     // The fans, then the temperatures.
     Q_PROPERTY(QList<QObject *> parts READ parts NOTIFY partsChanged)
+    // How busy the processor is, in percent of all its cores together, and the
+    // programs that use the most of it, busiest first, each with a name, a number
+    // of processes and a percent. NaN until the daemon has measured it, and with
+    // one that is too old to.
+    Q_PROPERTY(double cpu READ cpu NOTIFY changed)
+    Q_PROPERTY(QVariantList programs READ programs NOTIFY changed)
 
 public:
     // How to reach the daemon: a socket here, or a command that talks to it.
@@ -47,6 +56,8 @@ public:
     QString config() const { return m_config; }
     bool fullSpeed() const { return m_fullSpeed; }
     QList<QObject *> parts() const;
+    double cpu() const { return m_cpu; }
+    QVariantList programs() const { return m_programs; }
     // Whether its daemon has ever answered.
     bool known() const { return m_known; }
 
@@ -83,6 +94,8 @@ private:
     bool m_known = false;
     bool m_fullSpeed = false;
     QList<Part *> m_parts;
+    double m_cpu = std::numeric_limits<double>::quiet_NaN();
+    QVariantList m_programs;
 
     QIODevice *m_link = nullptr;
     QByteArray m_input;

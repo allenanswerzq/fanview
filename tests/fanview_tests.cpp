@@ -187,6 +187,16 @@ public:
                 {"fans", QJsonArray{fan}}, {"curves", QJsonArray{cpu}}};
     }
 
+    // The same with the processor at work.
+    static QJsonObject busy(double percent, const QJsonArray &programs) {
+        QJsonObject now = state();
+        now["cpu"] = QJsonObject{{"percent", percent}, {"programs", programs}};
+        return now;
+    }
+    static QJsonObject program(const QString &name, int processes, double percent) {
+        return {{"name", name}, {"processes", processes}, {"percent", percent}};
+    }
+
     bool greet() {
         if (!QTest::qWaitFor([&] { return m_server.hasPendingConnections(); }, 5000))
             return false;
@@ -572,6 +582,26 @@ private slots:
         const auto text = [&](const char *name) { return item(window->contentItem(), name)->property("text").toString(); };
         QTRY_VERIFY(item(window->contentItem(), "reading"));
         QCOMPARE(text("reading"), QLocale().toString(1000) + " rpm");
+
+        // What uses the processor shows once the daemon says it, which an older
+        // one never does. What rounds to nothing stays out.
+        auto *programs = item(window->contentItem(), "programs");
+        QVERIFY(programs);
+        QVERIFY(!programs->property("visible").toBool());
+        daemon.send({{"state", FakeDaemon::busy(74.4, {FakeDaemon::program("rustc", 14, 62.6), FakeDaemon::program("ls", 1, 1.2),
+                                                       FakeDaemon::program("idler", 1, 0.3)})}});
+        QTRY_VERIFY(programs->property("visible").toBool());
+        QCOMPARE(text("cpu"), QString("74%"));
+        const auto program = [&](const char *row) { return item(item(programs, row), "name"); };
+        QCOMPARE(program("program1")->property("text").toString(), QString("rustc"));
+        QCOMPARE(program("program2")->property("text").toString(), QString("ls"));
+        // A short name that follows a long one isn't cut.
+        QVERIFY(!program("program2")->property("truncated").toBool());
+        QVERIFY(!program("program3")->isVisible());
+        daemon.send({{"state", FakeDaemon::busy(1, {})}});
+        QTRY_VERIFY(!program("program1")->isVisible());
+        daemon.send({{"state", FakeDaemon::state()}});
+        QTRY_VERIFY(!programs->property("visible").toBool());
 
         QTest::keyClick(window, Qt::Key_Right);
         QCOMPARE(daemon.command()["fan"]["min"].toDouble(), 26);
